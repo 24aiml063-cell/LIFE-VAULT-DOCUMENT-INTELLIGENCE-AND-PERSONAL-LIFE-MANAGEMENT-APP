@@ -1,0 +1,80 @@
+name: life_vault
+description: LifeVault – Personal Life Management & Document Intelligence App
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Database
+  sqflite: ^2.3.3+1
+  sqflite_common_ffi: ^2.3.4+4
+  sqflite_common_ffi_web: ^0.4.5+2
+  shared_preferences: ^2.3.2
+  path: ^1.9.0
+  path_provider: ^2.1.4
+
+  # State Management
+  provider: ^6.1.2
+
+  # HTTP & API
+  http: ^1.2.2
+
+  # File & Document Handling
+  file_picker: ^8.1.2
+  image_picker: ^1.1.2
+  flutter_pdfview: ^1.3.2
+  open_file: ^3.5.8
+
+  # Notifications
+  flutter_local_notifications: ^17.2.4
+  timezone: ^0.9.4
+
+  # Secure Storage
+  flutter_secure_storage: ^9.2.2
+
+  # Image
+  flutter_image_compress: ^2.3.0
+
+  # Permissions
+  permission_handler: ^11.3.1
+
+  # Date/Time
+  intl: ^0.19.0
+
+  # UI / Fonts / Icons
+  google_fonts: ^6.2.1
+  shimmer: ^3.0.0
+  cached_network_image: ^3.4.1
+  flutter_svg: ^2.0.10+1
+
+  # AI
+  google_generative_ai: ^0.4.6
+
+  # UUID
+  uuid: ^4.5.1
+
+  # Crypto (for password hashing)
+  crypto: ^3.0.5
+
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  mockito: ^5.4.4
+  build_runner: ^2.4.12
+  glados: ^1.1.7
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+    - assets/icons/
+    - assets/lottie/

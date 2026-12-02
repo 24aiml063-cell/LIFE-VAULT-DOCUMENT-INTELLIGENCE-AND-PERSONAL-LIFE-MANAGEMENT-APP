@@ -1,0 +1,85 @@
+name: LifeVault CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-build:
+    name: Test & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      # ── 1. Checkout ────────────────────────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ── 2. Flutter setup ──────────────────────────────────────────────────
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.22.x'
+          channel: stable
+          cache: true
+
+      # ── 3. Install dependencies ───────────────────────────────────────────
+      - name: Install dependencies
+        run: flutter pub get
+
+      # ── 4. Run analyzer ───────────────────────────────────────────────────
+      - name: Flutter analyze
+        run: flutter analyze --no-pub
+
+      # ── 5. Run unit tests ─────────────────────────────────────────────────
+      - name: Run tests
+        run: flutter test --no-pub
+
+      # ── 6. Decode keystore (release signing) ──────────────────────────────
+      - name: Decode keystore
+        if: github.ref == 'refs/heads/main'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/lifevault-release.jks
+
+      # ── 7. Write key.properties ───────────────────────────────────────────
+      - name: Write key.properties
+        if: github.ref == 'refs/heads/main'
+        run: |
+          cat <<EOF > android/key.properties
+          storePassword=${{ secrets.STORE_PASSWORD }}
+          keyPassword=${{ secrets.KEY_PASSWORD }}
+          keyAlias=lifevault
+          storeFile=lifevault-release.jks
+          EOF
+
+      # ── 8. Build release AAB ──────────────────────────────────────────────
+      - name: Build release AAB
+        if: github.ref == 'refs/heads/main'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: flutter build appbundle --release --dart-define=GEMINI_API_KEY=$GEMINI_API_KEY
+
+      # ── 9. Upload AAB artifact ────────────────────────────────────────────
+      - name: Upload AAB
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifevault-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 30
+
+      # ── 10. Build debug APK (for PRs) ─────────────────────────────────────
+      - name: Build debug APK
+        if: github.ref != 'refs/heads/main'
+        run: flutter build apk --debug
+
+      - name: Upload debug APK
+        if: github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifevault-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 7
