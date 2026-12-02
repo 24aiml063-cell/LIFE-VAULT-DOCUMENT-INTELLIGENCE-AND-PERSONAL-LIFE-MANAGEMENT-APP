@@ -84,10 +84,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 padding: const EdgeInsets.all(16),
                 child: TextButton(
                   onPressed: _finish,
-                  child: Text(
+                  child: const Text(
                     'Skip',
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.6),
+                      color: Colors.white60,
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                     ),
@@ -128,7 +128,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           borderRadius: BorderRadius.circular(4),
                           color: index == _currentPage
                               ? AppTheme.accentElectricBlue
-                              : Colors.white.withOpacity(0.3),
+                              : Colors.white30,
                         ),
                       ),
                     ),
@@ -159,10 +159,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     TextButton(
                       onPressed: () =>
                           Navigator.pushReplacementNamed(context, AppRoutes.login),
-                      child: Text(
+                      child: const Text(
                         'Already have an account? Sign in',
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.7),
+                          color: Colors.white70,
                           fontSize: 13,
                         ),
                       ),
@@ -194,10 +194,10 @@ class _OnboardPageView extends StatelessWidget {
             width: 120,
             height: 120,
             decoration: BoxDecoration(
-              color: page.color.withOpacity(0.15),
+              color: page.color.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(36),
               border: Border.all(
-                color: page.color.withOpacity(0.3),
+                color: page.color.withValues(alpha: 0.3),
                 width: 1.5,
               ),
             ),
@@ -219,8 +219,8 @@ class _OnboardPageView extends StatelessWidget {
           Text(
             page.subtitle,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.65),
+            style: const TextStyle(
+              color: Colors.white70,
               fontSize: 15,
               height: 1.6,
               fontWeight: FontWeight.w400,

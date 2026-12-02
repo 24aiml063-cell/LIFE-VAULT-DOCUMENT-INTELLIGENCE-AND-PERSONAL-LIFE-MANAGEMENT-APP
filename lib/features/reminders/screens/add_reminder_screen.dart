@@ -78,7 +78,10 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
     final auth = context.read<AuthProvider>();
     final provider = context.read<ReminderProvider>();
     final userId = auth.currentUserId;
-    if (userId == null) return;
+    if (userId == null) {
+      setState(() => _isSaving = false);
+      return;
+    }
 
     final reminder = ReminderModel(
       userId: userId,
@@ -99,7 +102,9 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
       Navigator.pop(context);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to save reminder')),
+        const SnackBar(
+          content: Text('Could not save reminder. The time may be in the past.'),
+        ),
       );
     }
   }
@@ -230,14 +235,20 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
 
   Widget _buildQuickPicks() {
     final now = DateTime.now();
+    final todayAt8pm = DateTime(now.year, now.month, now.day, 20);
     final options = [
       _QuickTime('In 1 hour', now.add(const Duration(hours: 1))),
-      _QuickTime('Tonight 8PM',
-          DateTime(now.year, now.month, now.day, 20)),
+      _QuickTime(
+        'Tonight 8PM',
+        // If 8PM is already past today, push to tomorrow
+        todayAt8pm.isAfter(now)
+            ? todayAt8pm
+            : todayAt8pm.add(const Duration(days: 1)),
+      ),
       _QuickTime('Tomorrow 9AM',
-          DateTime(now.year, now.month, now.day + 1, 9)),
+          DateTime(now.year, now.month, now.day, 9).add(const Duration(days: 1))),
       _QuickTime('Next week',
-          DateTime(now.year, now.month, now.day + 7, 9)),
+          DateTime(now.year, now.month, now.day, 9).add(const Duration(days: 7))),
     ];
 
     return Wrap(

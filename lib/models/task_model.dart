@@ -212,9 +212,9 @@ class NoteModel {
     );
   }
 
-  NoteModel copyWith({String? title, String? content}) {
+  NoteModel copyWith({int? id, String? title, String? content}) {
     return NoteModel(
-      id: id,
+      id: id ?? this.id,
       userId: userId,
       title: title ?? this.title,
       content: content ?? this.content,

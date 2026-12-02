@@ -59,6 +59,7 @@ class _TaskManagementScreenState extends State<TaskManagementScreen>
         ],
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'fab_tasks',
         onPressed: () => _showAddTaskDialog(context),
         child: const Icon(Icons.add_rounded),
       ),

@@ -6,7 +6,10 @@ import '../core/utils/date_utils.dart' as du;
 enum DocumentLoadState { initial, loading, loaded, error }
 
 class DocumentProvider extends ChangeNotifier {
-  final DocumentRepository _repo = DocumentRepository();
+  final DocumentRepository _repo;
+
+  DocumentProvider({DocumentRepository? documentRepository})
+      : _repo = documentRepository ?? DocumentRepository();
 
   DocumentLoadState _state = DocumentLoadState.initial;
   List<DocumentModel> _documents = [];

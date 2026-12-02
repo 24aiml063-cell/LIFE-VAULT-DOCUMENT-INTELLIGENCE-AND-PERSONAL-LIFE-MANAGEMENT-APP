@@ -4,7 +4,15 @@ import '../repositories/reminder_repository.dart';
 import '../services/notification_service.dart';
 
 class ReminderProvider extends ChangeNotifier {
-  final ReminderRepository _repo = ReminderRepository();
+  final ReminderRepository _repo;
+  final NotificationService _notificationService;
+
+  ReminderProvider({
+    ReminderRepository? reminderRepository,
+    NotificationService? notificationService,
+  })  : _repo = reminderRepository ?? ReminderRepository(),
+        _notificationService =
+            notificationService ?? NotificationService.instance;
 
   List<ReminderModel> _reminders = [];
   bool _isLoading = false;
@@ -12,9 +20,22 @@ class ReminderProvider extends ChangeNotifier {
   List<ReminderModel> get reminders => _reminders;
   bool get isLoading => _isLoading;
 
+  /// Reminders that are in the future and not yet completed.
   List<ReminderModel> get upcoming =>
-      _reminders.where((r) => r.isUpcoming).toList();
+      _reminders.where((r) => !r.isPast && !r.isCompleted).toList();
 
+  /// Reminders that are past or have been marked completed.
+  List<ReminderModel> get history =>
+      _reminders.where((r) => r.isPast || r.isCompleted).toList();
+
+  /// First 5 upcoming reminders sorted by remindAt ascending.
+  List<ReminderModel> get upcomingFive {
+    final sorted = [...upcoming]
+      ..sort((a, b) => a.remindAt.compareTo(b.remindAt));
+    return sorted.take(5).toList();
+  }
+
+  /// All completed reminders (kept for compatibility).
   List<ReminderModel> get completed =>
       _reminders.where((r) => r.isCompleted).toList();
 
@@ -30,12 +51,16 @@ class ReminderProvider extends ChangeNotifier {
   }
 
   Future<bool> addReminder(ReminderModel reminder) async {
+    // Reject reminders with a past remindAt
+    if (reminder.remindAt.isBefore(DateTime.now())) {
+      return false;
+    }
     try {
       final id = await _repo.addReminder(reminder);
       final saved = reminder.copyWith(id: id);
       _reminders.insert(0, saved);
       // Schedule local notification
-      await NotificationService.instance.scheduleReminder(saved);
+      await _notificationService.scheduleReminder(saved);
       notifyListeners();
       return true;
     } catch (e) {
@@ -45,14 +70,24 @@ class ReminderProvider extends ChangeNotifier {
 
   Future<bool> updateReminder(ReminderModel reminder) async {
     try {
-      await _repo.updateReminder(reminder);
       final idx = _reminders.indexWhere((r) => r.id == reminder.id);
+      final old = idx != -1 ? _reminders[idx] : null;
+
+      await _repo.updateReminder(reminder);
       if (idx != -1) _reminders[idx] = reminder;
-      // Reschedule notification
-      await NotificationService.instance.cancelReminder(reminder.id!);
-      if (!reminder.isCompleted) {
-        await NotificationService.instance.scheduleReminder(reminder);
+
+      // Cancel old notification; reschedule only if remindAt changed or
+      // the reminder was previously scheduled and is still upcoming.
+      final remindAtChanged =
+          old == null || !old.remindAt.isAtSameMomentAs(reminder.remindAt);
+
+      if (remindAtChanged) {
+        await _notificationService.cancelReminder(reminder.id!);
+        if (!reminder.isCompleted && !reminder.isPast) {
+          await _notificationService.scheduleReminder(reminder);
+        }
       }
+
       notifyListeners();
       return true;
     } catch (e) {
@@ -67,7 +102,7 @@ class ReminderProvider extends ChangeNotifier {
       if (idx != -1) {
         _reminders[idx] = _reminders[idx].copyWith(isCompleted: true);
       }
-      await NotificationService.instance.cancelReminder(id);
+      await _notificationService.cancelReminder(id);
       notifyListeners();
       return true;
     } catch (e) {
@@ -79,7 +114,7 @@ class ReminderProvider extends ChangeNotifier {
     try {
       await _repo.deleteReminder(id);
       _reminders.removeWhere((r) => r.id == id);
-      await NotificationService.instance.cancelReminder(id);
+      await _notificationService.cancelReminder(id);
       notifyListeners();
       return true;
     } catch (e) {

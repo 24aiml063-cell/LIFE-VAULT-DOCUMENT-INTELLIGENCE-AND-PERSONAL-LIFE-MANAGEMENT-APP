@@ -64,6 +64,7 @@ class ReminderDashboardScreen extends StatelessWidget {
                     ),
             ),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'fab_reminders',
         onPressed: () => Navigator.pushNamed(context, AppRoutes.addReminder),
         child: const Icon(Icons.add_rounded),
       ),

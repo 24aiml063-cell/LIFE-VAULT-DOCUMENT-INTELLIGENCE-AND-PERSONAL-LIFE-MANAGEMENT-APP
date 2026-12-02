@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz;
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'app/app.dart';
 import 'providers/auth_provider.dart';
@@ -12,6 +13,7 @@ import 'providers/task_provider.dart';
 import 'providers/theme_provider.dart';
 import 'services/notification_service.dart';
 import 'database/app_database.dart';
+import 'database/database_initializer.dart';
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
     FlutterLocalNotificationsPlugin();
@@ -19,11 +21,18 @@ final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Lock orientation to portrait
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
+  // Initialize sqflite for the current platform
+  await DatabaseInitializer.initialize();
+
+  // Lock orientation to portrait (mobile only)
+  if (!kIsWeb) {
+    try {
+      await SystemChrome.setPreferredOrientations([
+        DeviceOrientation.portraitUp,
+        DeviceOrientation.portraitDown,
+      ]);
+    } catch (_) {}
+  }
 
   // Set system UI overlay style
   SystemChrome.setSystemUIOverlayStyle(
@@ -36,11 +45,15 @@ void main() async {
   // Initialize timezone data
   tz.initializeTimeZones();
 
-  // Initialize database
+  // Initialize the database
   await AppDatabase.instance.database;
 
-  // Initialize notification service
-  await NotificationService.instance.initialize();
+  // Initialize notification service (Android / iOS only)
+  if (!kIsWeb) {
+    try {
+      await NotificationService.instance.initialize();
+    } catch (_) {}
+  }
 
   runApp(
     MultiProvider(

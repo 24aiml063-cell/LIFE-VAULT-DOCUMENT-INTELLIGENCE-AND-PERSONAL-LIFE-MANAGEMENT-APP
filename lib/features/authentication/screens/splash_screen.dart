@@ -47,13 +47,17 @@ class _SplashScreenState extends State<SplashScreen>
     if (!mounted) return;
 
     final prefs = await SharedPreferences.getInstance();
-    final onboardingDone = prefs.getBool(AppConstants.prefKeyOnboardingDone) ?? false;
-    final authProvider = context.read<AuthProvider>();
+    final onboardingDone =
+        prefs.getBool(AppConstants.prefKeyOnboardingDone) ?? false;
+
+    if (!mounted) return;
 
     if (!onboardingDone) {
       Navigator.pushReplacementNamed(context, AppRoutes.onboarding);
       return;
     }
+
+    final authProvider = context.read<AuthProvider>();
 
     // Wait for auth check
     int attempts = 0;
@@ -100,7 +104,7 @@ class _SplashScreenState extends State<SplashScreen>
                       borderRadius: BorderRadius.circular(28),
                       boxShadow: [
                         BoxShadow(
-                          color: AppTheme.accentElectricBlue.withOpacity(0.4),
+                          color: AppTheme.accentElectricBlue.withValues(alpha: 0.4),
                           blurRadius: 30,
                           spreadRadius: 5,
                         ),
@@ -113,7 +117,7 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                   ),
                   const SizedBox(height: 24),
-                  Text(
+                  const Text(
                     'LifeVault',
                     style: TextStyle(
                       fontFamily: 'Inter',
@@ -130,18 +134,18 @@ class _SplashScreenState extends State<SplashScreen>
                       fontFamily: 'Inter',
                       fontSize: 13,
                       fontWeight: FontWeight.w400,
-                      color: Colors.white.withOpacity(0.6),
+                      color: Colors.white.withValues(alpha: 0.6),
                       letterSpacing: 0.3,
                     ),
                   ),
                   const SizedBox(height: 60),
-                  SizedBox(
+                  const SizedBox(
                     width: 28,
                     height: 28,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        Colors.white.withOpacity(0.5),
+                        Colors.white54,
                       ),
                     ),
                   ),

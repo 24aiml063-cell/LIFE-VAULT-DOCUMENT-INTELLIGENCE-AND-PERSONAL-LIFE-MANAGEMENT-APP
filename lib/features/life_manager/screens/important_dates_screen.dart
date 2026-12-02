@@ -26,6 +26,7 @@ class ImportantDatesScreen extends StatelessWidget {
               itemBuilder: (_, i) => _DateCard(date: dates[i]),
             ),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'fab_important_dates',
         onPressed: () => _showAddDialog(context),
         child: const Icon(Icons.add_rounded),
       ),

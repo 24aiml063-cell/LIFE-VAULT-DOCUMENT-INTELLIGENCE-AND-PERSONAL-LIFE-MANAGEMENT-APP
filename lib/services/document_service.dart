@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:flutter_image_compress/flutter_image_compress.dart';
@@ -27,6 +28,7 @@ class DocumentStorageService {
 
   /// Copy a file into LifeVault's storage and return the new path.
   Future<String> saveFile(String sourcePath, String fileName) async {
+    if (kIsWeb) return sourcePath; // Web: return path as-is (blob URL)
     final dir = await storageDir;
     final ext = p.extension(sourcePath);
     final safeName = '${DateTime.now().millisecondsSinceEpoch}_$fileName$ext';
@@ -40,6 +42,7 @@ class DocumentStorageService {
     String sourcePath,
     String fileName,
   ) async {
+    if (kIsWeb) return sourcePath; // Web: return path as-is
     final dir = await storageDir;
     final destPath = p.join(
       dir.path,
@@ -57,6 +60,7 @@ class DocumentStorageService {
 
   /// Delete a stored file
   Future<void> deleteFile(String filePath) async {
+    if (kIsWeb) return; // Web: nothing to delete on disk
     final file = File(filePath);
     if (await file.exists()) {
       await file.delete();
@@ -65,6 +69,7 @@ class DocumentStorageService {
 
   /// Get file size in bytes
   Future<int> getFileSize(String filePath) async {
+    if (kIsWeb) return 0;
     final file = File(filePath);
     if (!await file.exists()) return 0;
     return await file.length();
@@ -72,6 +77,7 @@ class DocumentStorageService {
 
   /// Check if a file exists
   Future<bool> fileExists(String filePath) async {
+    if (kIsWeb) return false;
     return File(filePath).exists();
   }
 

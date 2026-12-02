@@ -5,8 +5,7 @@ import '../../../app/theme.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/document_provider.dart';
-import '../../../models/document_model.dart';
-import '../../../core/utils/date_utils.dart' as du;
+import '../../../core/widgets/document_list_tile.dart';
 
 class DocumentListScreen extends StatefulWidget {
   const DocumentListScreen({super.key});
@@ -32,14 +31,16 @@ class _DocumentListScreenState extends State<DocumentListScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Documents'),
+        title: const Text('Documents'),
         actions: [
+          // ── Categories button ──
           IconButton(
             icon: const Icon(Icons.grid_view_rounded),
             tooltip: 'Categories',
             onPressed: () =>
                 Navigator.pushNamed(context, AppRoutes.documentCategories),
           ),
+          // ── Sort menu ──
           PopupMenuButton<String>(
             icon: const Icon(Icons.sort_rounded),
             tooltip: 'Sort',
@@ -69,7 +70,7 @@ class _DocumentListScreenState extends State<DocumentListScreen> {
                             ? AppTheme.accentElectricBlue
                             : null),
                     const SizedBox(width: 8),
-                    const Text('Name'),
+                    const Text('Name A–Z'),
                   ],
                 ),
               ),
@@ -101,8 +102,7 @@ class _DocumentListScreenState extends State<DocumentListScreen> {
               onChanged: docProvider.setSearchQuery,
               decoration: InputDecoration(
                 hintText: 'Search documents…',
-                prefixIcon:
-                    const Icon(Icons.search_rounded, size: 20),
+                prefixIcon: const Icon(Icons.search_rounded, size: 20),
                 suffixIcon: docProvider.searchQuery.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.close_rounded, size: 18),
@@ -116,40 +116,44 @@ class _DocumentListScreenState extends State<DocumentListScreen> {
             ),
           ),
 
-          // ── Category chips ──
+          // ── Category filter chips ──
           SizedBox(
             height: 44,
-            child: ListView(
+            child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              children: ['All', ...AppConstants.documentCategories].map((cat) {
-                final selected = docProvider.selectedCategory == cat;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: FilterChip(
-                    label: Text(cat == 'All' ? 'All' : _shortCat(cat)),
-                    selected: selected,
-                    onSelected: (_) => docProvider.setCategory(cat),
-                    selectedColor: AppTheme.accentElectricBlue.withOpacity(0.15),
-                    checkmarkColor: AppTheme.accentElectricBlue,
-                    labelStyle: TextStyle(
-                      color: selected
-                          ? AppTheme.accentElectricBlue
-                          : AppTheme.textSecondary,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                      fontSize: 12,
+              child: Row(
+                children: ['All', ...AppConstants.documentCategories].map((cat) {
+                  final selected = docProvider.selectedCategory == cat;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: FilterChip(
+                      label: Text(cat == 'All' ? 'All' : _shortCat(cat)),
+                      selected: selected,
+                      onSelected: (_) => docProvider.setCategory(cat),
+                      selectedColor:
+                          AppTheme.accentElectricBlue.withOpacity(0.15),
+                      checkmarkColor: AppTheme.accentElectricBlue,
+                      labelStyle: TextStyle(
+                        color: selected
+                            ? AppTheme.accentElectricBlue
+                            : AppTheme.textSecondary,
+                        fontWeight:
+                            selected ? FontWeight.w600 : FontWeight.w400,
+                        fontSize: 12,
+                      ),
+                      side: BorderSide(
+                        color: selected
+                            ? AppTheme.accentElectricBlue
+                            : AppTheme.dividerColor,
+                      ),
+                      backgroundColor: isDark
+                          ? AppTheme.surfaceCardDark
+                          : AppTheme.surfaceCard,
                     ),
-                    side: BorderSide(
-                      color: selected
-                          ? AppTheme.accentElectricBlue
-                          : AppTheme.dividerColor,
-                    ),
-                    backgroundColor: isDark
-                        ? AppTheme.surfaceCardDark
-                        : AppTheme.surfaceCard,
-                  ),
-                );
-              }).toList(),
+                  );
+                }).toList(),
+              ),
             ),
           ),
 
@@ -160,11 +164,13 @@ class _DocumentListScreenState extends State<DocumentListScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'fab_document_list',
         onPressed: () async {
+          final docProv = context.read<DocumentProvider>();
           await Navigator.pushNamed(context, AppRoutes.addDocument);
           final uid = auth.currentUserId;
           if (uid != null && mounted) {
-            context.read<DocumentProvider>().loadDocuments(uid);
+            docProv.loadDocuments(uid);
           }
         },
         child: const Icon(Icons.add_rounded),
@@ -183,7 +189,8 @@ class _DocumentListScreenState extends State<DocumentListScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(Icons.folder_outlined,
-                size: 72, color: AppTheme.textSecondary.withOpacity(0.4)),
+                size: 72,
+                color: AppTheme.textSecondary.withOpacity(0.4)),
             const SizedBox(height: 16),
             Text(
               docProvider.searchQuery.isNotEmpty
@@ -204,179 +211,16 @@ class _DocumentListScreenState extends State<DocumentListScreen> {
         final uid = auth.currentUserId;
         if (uid != null) await docProvider.loadDocuments(uid);
       },
-      child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+      child: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(0, 4, 0, 100),
         itemCount: docProvider.documents.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 8),
-        itemBuilder: (_, i) => _DocCard(
-          doc: docProvider.documents[i],
-          onDelete: () async {
-            final uid = auth.currentUserId;
-            if (uid == null) return;
-            final confirm = await _confirmDelete(context);
-            if (confirm == true) {
-              await docProvider.deleteDocument(
-                  docProvider.documents[i].id!, uid);
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Document deleted')),
-                );
-              }
-            }
-          },
+        itemBuilder: (_, i) => DocumentListTile(
+          document: docProvider.documents[i],
         ),
       ),
     );
   }
 
-  Future<bool?> _confirmDelete(BuildContext context) {
-    return showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Document'),
-        content: const Text(
-            'Are you sure you want to delete this document? This cannot be undone.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: AppTheme.errorRed),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _shortCat(String cat) => cat.replaceAll(' Documents', '').replaceAll(' Records', '');
-}
-
-// ─── Document Card ────────────────────────────────────────────────────────────
-
-class _DocCard extends StatelessWidget {
-  final DocumentModel doc;
-  final VoidCallback onDelete;
-  const _DocCard({required this.doc, required this.onDelete});
-
-  Color get _statusColor {
-    switch (doc.expiryStatus) {
-      case du.ExpiryStatus.expired:
-        return AppTheme.errorRed;
-      case du.ExpiryStatus.expiringSoon:
-        return AppTheme.expiringOrange;
-      default:
-        return AppTheme.successGreen;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: InkWell(
-        onTap: () => Navigator.pushNamed(context, AppRoutes.documentDetail,
-            arguments: doc),
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              // Icon
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: AppTheme.accentElectricBlue.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  doc.isPdf
-                      ? Icons.picture_as_pdf_rounded
-                      : Icons.description_rounded,
-                  color: AppTheme.accentElectricBlue,
-                  size: 24,
-                ),
-              ),
-              const SizedBox(width: 12),
-
-              // Info
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(doc.name,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 14),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis),
-                    const SizedBox(height: 2),
-                    Text(doc.category,
-                        style: Theme.of(context).textTheme.bodySmall),
-                    if (doc.expiryDate != null) ...[
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Icon(Icons.timer_rounded,
-                              size: 12, color: _statusColor),
-                          const SizedBox(width: 4),
-                          Text(
-                            du.DateUtils.remainingText(doc.expiryDate),
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: _statusColor,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-
-              // Menu
-              PopupMenuButton<String>(
-                icon: const Icon(Icons.more_vert_rounded,
-                    size: 20, color: AppTheme.textSecondary),
-                onSelected: (val) {
-                  if (val == 'edit') {
-                    Navigator.pushNamed(context, AppRoutes.editDocument,
-                        arguments: doc);
-                  } else if (val == 'delete') {
-                    onDelete();
-                  }
-                },
-                itemBuilder: (_) => [
-                  const PopupMenuItem(
-                    value: 'edit',
-                    child: Row(
-                      children: [
-                        Icon(Icons.edit_rounded, size: 18),
-                        SizedBox(width: 8),
-                        Text('Edit'),
-                      ],
-                    ),
-                  ),
-                  const PopupMenuItem(
-                    value: 'delete',
-                    child: Row(
-                      children: [
-                        Icon(Icons.delete_rounded,
-                            size: 18, color: AppTheme.errorRed),
-                        SizedBox(width: 8),
-                        Text('Delete',
-                            style: TextStyle(color: AppTheme.errorRed)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  String _shortCat(String cat) =>
+      cat.replaceAll(' Documents', '').replaceAll(' Records', '');
 }

@@ -8,7 +8,7 @@ import '../repositories/user_repository.dart';
 enum AuthState { initial, loading, authenticated, unauthenticated, error }
 
 class AuthProvider extends ChangeNotifier {
-  final UserRepository _userRepository = UserRepository();
+  final UserRepository _userRepository;
 
   AuthState _state = AuthState.initial;
   UserModel? _currentUser;
@@ -20,7 +20,8 @@ class AuthProvider extends ChangeNotifier {
   bool get isAuthenticated => _state == AuthState.authenticated;
   int? get currentUserId => _currentUser?.id;
 
-  AuthProvider() {
+  AuthProvider({UserRepository? userRepository})
+      : _userRepository = userRepository ?? UserRepository() {
     _checkExistingSession();
   }
 

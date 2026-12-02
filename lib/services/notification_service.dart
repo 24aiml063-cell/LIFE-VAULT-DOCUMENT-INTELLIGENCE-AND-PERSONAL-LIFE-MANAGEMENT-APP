@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import '../core/constants/app_constants.dart';
@@ -5,6 +6,11 @@ import '../models/reminder_model.dart';
 
 class NotificationService {
   NotificationService._internal();
+
+  /// Constructor for subclassing in tests only.
+  @visibleForTesting
+  NotificationService.forTesting();
+
   static final NotificationService instance = NotificationService._internal();
 
   final FlutterLocalNotificationsPlugin _plugin =

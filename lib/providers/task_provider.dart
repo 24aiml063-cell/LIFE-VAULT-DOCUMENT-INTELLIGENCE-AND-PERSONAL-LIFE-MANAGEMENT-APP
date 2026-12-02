@@ -144,8 +144,8 @@ class TaskProvider extends ChangeNotifier {
 
   Future<bool> addNote(NoteModel note) async {
     try {
-      final id = await _lifeRepo.addNote(note);
-      _notes.insert(0, note.copyWith(title: note.title));
+      final newId = await _lifeRepo.addNote(note);
+      _notes.insert(0, note.copyWith(id: newId));
       notifyListeners();
       return true;
     } catch (e) {

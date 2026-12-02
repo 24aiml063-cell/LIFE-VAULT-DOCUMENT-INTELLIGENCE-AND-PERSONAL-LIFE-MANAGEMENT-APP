@@ -1,10 +1,9 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:image_picker/image_picker.dart';
 import '../../../app/theme.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/widgets/file_attachment_card.dart';
+import '../../../core/widgets/tag_input_field.dart';
 import '../../../providers/document_provider.dart';
 import '../../../models/document_model.dart';
 import '../../../services/document_service.dart';
@@ -22,13 +21,20 @@ class _EditDocumentScreenState extends State<EditDocumentScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameCtrl;
   late final TextEditingController _descCtrl;
-  late final TextEditingController _tagsCtrl;
 
   late String _selectedCategory;
   DateTime? _issueDate;
   DateTime? _expiryDate;
+
+  // Original file (from document)
+  String? _existingFilePath;
+  String? _existingFileType;
+
+  // Replacement file picked by user
   String? _newFilePath;
   String? _newFileType;
+
+  late List<String> _tags;
   bool _isSaving = false;
 
   @override
@@ -37,71 +43,19 @@ class _EditDocumentScreenState extends State<EditDocumentScreen> {
     final doc = widget.document;
     _nameCtrl = TextEditingController(text: doc.name);
     _descCtrl = TextEditingController(text: doc.description ?? '');
-    _tagsCtrl = TextEditingController(text: doc.tags ?? '');
     _selectedCategory = doc.category;
     _issueDate = doc.issueDate;
     _expiryDate = doc.expiryDate;
+    _existingFilePath = doc.filePath;
+    _existingFileType = doc.fileType;
+    _tags = List<String>.from(doc.tagList);
   }
 
   @override
   void dispose() {
     _nameCtrl.dispose();
     _descCtrl.dispose();
-    _tagsCtrl.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickFile() async {
-    final result = await showModalBottomSheet<String>(
-      context: context,
-      builder: (_) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 16),
-            ListTile(
-              leading: const Icon(Icons.picture_as_pdf_rounded,
-                  color: AppTheme.errorRed),
-              title: const Text('Pick PDF'),
-              onTap: () => Navigator.pop(context, 'pdf'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_rounded,
-                  color: AppTheme.accentElectricBlue),
-              title: const Text('Pick Image from Gallery'),
-              onTap: () => Navigator.pop(context, 'gallery'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.camera_alt_rounded,
-                  color: AppTheme.successGreen),
-              title: const Text('Take Photo'),
-              onTap: () => Navigator.pop(context, 'camera'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (result == null) return;
-
-    String? path;
-    String? type;
-    if (result == 'pdf') {
-      final res = await FilePicker.platform
-          .pickFiles(type: FileType.custom, allowedExtensions: ['pdf']);
-      if (res != null && res.files.single.path != null) {
-        path = res.files.single.path;
-        type = 'pdf';
-      }
-    } else if (result == 'gallery') {
-      final img =
-          await ImagePicker().pickImage(source: ImageSource.gallery);
-      if (img != null) { path = img.path; type = 'image'; }
-    } else {
-      final img =
-          await ImagePicker().pickImage(source: ImageSource.camera);
-      if (img != null) { path = img.path; type = 'image'; }
-    }
-    if (path != null) setState(() { _newFilePath = path; _newFileType = type; });
   }
 
   Future<void> _pickDate({required bool isExpiry}) async {
@@ -114,15 +68,22 @@ class _EditDocumentScreenState extends State<EditDocumentScreen> {
       firstDate: DateTime(1970),
       lastDate: DateTime(2100),
     );
-    if (picked != null) setState(() => isExpiry ? _expiryDate = picked : _issueDate = picked);
+    if (picked != null) {
+      setState(() =>
+          isExpiry ? _expiryDate = picked : _issueDate = picked);
+    }
   }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isSaving = true);
 
-    String? savedPath = widget.document.filePath;
-    String? savedType = widget.document.fileType;
+    // Capture provider reference before any awaits
+    final docProvider = context.read<DocumentProvider>();
+
+    // Determine the final file path & type
+    String? savedPath = _existingFilePath;
+    String? savedType = _existingFileType;
 
     if (_newFilePath != null) {
       try {
@@ -132,15 +93,21 @@ class _EditDocumentScreenState extends State<EditDocumentScreen> {
               _newFilePath!, _nameCtrl.text.trim());
           savedType = 'image';
         } else {
-          savedPath = await storage.saveFile(
-              _newFilePath!, _nameCtrl.text.trim());
+          savedPath =
+              await storage.saveFile(_newFilePath!, _nameCtrl.text.trim());
           savedType = 'pdf';
         }
       } catch (_) {
         savedPath = _newFilePath;
         savedType = _newFileType;
       }
+    } else if (_existingFilePath == null) {
+      // File was cleared
+      savedPath = null;
+      savedType = null;
     }
+
+    final tagsStr = _tags.isEmpty ? null : _tags.join(', ');
 
     final updated = widget.document.copyWith(
       name: _nameCtrl.text.trim(),
@@ -151,11 +118,10 @@ class _EditDocumentScreenState extends State<EditDocumentScreen> {
       fileType: savedType,
       issueDate: _issueDate,
       expiryDate: _expiryDate,
-      tags: _tagsCtrl.text.trim().isEmpty ? null : _tagsCtrl.text.trim(),
+      tags: tagsStr,
     );
 
-    final success =
-        await context.read<DocumentProvider>().updateDocument(updated);
+    final success = await docProvider.updateDocument(updated);
     if (!mounted) return;
     setState(() => _isSaving = false);
 
@@ -169,13 +135,12 @@ class _EditDocumentScreenState extends State<EditDocumentScreen> {
     }
   }
 
+  // The currently displayed file path/type (new replaces existing)
+  String? get _displayFilePath => _newFilePath ?? _existingFilePath;
+  String? get _displayFileType => _newFilePath != null ? _newFileType : _existingFileType;
+
   @override
   Widget build(BuildContext context) {
-    final currentFilePath =
-        _newFilePath ?? widget.document.filePath;
-    final currentFileType =
-        _newFilePath != null ? _newFileType : widget.document.fileType;
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Edit Document'),
@@ -199,33 +164,25 @@ class _EditDocumentScreenState extends State<EditDocumentScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            // ── File preview / picker ──
-            if (currentFilePath != null)
-              _buildFilePreviewer(currentFilePath, currentFileType),
-            GestureDetector(
-              onTap: _pickFile,
-              child: Container(
-                margin: const EdgeInsets.only(top: 8),
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: BoxDecoration(
-                  border: Border.all(color: AppTheme.accentElectricBlue),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.attach_file_rounded,
-                        color: AppTheme.accentElectricBlue, size: 18),
-                    SizedBox(width: 8),
-                    Text('Change File',
-                        style: TextStyle(color: AppTheme.accentElectricBlue,
-                            fontWeight: FontWeight.w600)),
-                  ],
-                ),
-              ),
+            // ── File attachment ──
+            FileAttachmentCard(
+              filePath: _displayFilePath,
+              fileType: _displayFileType,
+              onFileChanged: (p) => setState(() {
+                if (p == null) {
+                  _newFilePath = null;
+                  _newFileType = null;
+                  _existingFilePath = null;
+                  _existingFileType = null;
+                } else {
+                  _newFilePath = p;
+                }
+              }),
+              onFileTypeChanged: (t) => setState(() => _newFileType = t),
             ),
             const SizedBox(height: 20),
 
+            // ── Document name ──
             _buildLabel('Document Name *'),
             const SizedBox(height: 6),
             TextFormField(
@@ -239,6 +196,7 @@ class _EditDocumentScreenState extends State<EditDocumentScreen> {
             ),
             const SizedBox(height: 16),
 
+            // ── Category ──
             _buildLabel('Category *'),
             const SizedBox(height: 6),
             DropdownButtonFormField<String>(
@@ -251,6 +209,7 @@ class _EditDocumentScreenState extends State<EditDocumentScreen> {
             ),
             const SizedBox(height: 16),
 
+            // ── Description ──
             _buildLabel('Description (optional)'),
             const SizedBox(height: 6),
             TextFormField(
@@ -260,15 +219,17 @@ class _EditDocumentScreenState extends State<EditDocumentScreen> {
             ),
             const SizedBox(height: 16),
 
-            _buildLabel('Tags (comma-separated)'),
+            // ── Tags ──
+            _buildLabel('Tags (optional)'),
             const SizedBox(height: 6),
-            TextFormField(
-              controller: _tagsCtrl,
-              decoration:
-                  const InputDecoration(hintText: 'tag1, tag2…'),
+            TagInputField(
+              tags: _tags,
+              onTagsChanged: (updated) => setState(() => _tags = updated),
+              hint: 'Add tags (comma or Enter to separate)',
             ),
             const SizedBox(height: 20),
 
+            // ── Dates ──
             _buildLabel('Dates'),
             const SizedBox(height: 10),
             Row(children: [
@@ -305,42 +266,14 @@ class _EditDocumentScreenState extends State<EditDocumentScreen> {
     );
   }
 
-  Widget _buildFilePreviewer(String path, String? type) {
-    if (type == 'image' && File(path).existsSync()) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Image.file(File(path),
-            height: 120, width: double.infinity, fit: BoxFit.cover),
-      );
-    }
-    return Container(
-      height: 60,
-      decoration: BoxDecoration(
-        color: AppTheme.errorRed.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.errorRed.withOpacity(0.2)),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          const Icon(Icons.picture_as_pdf_rounded,
-              color: AppTheme.errorRed),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(path.split('/').last,
-                maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildLabel(String text) => Text(text,
       style: const TextStyle(
           fontWeight: FontWeight.w600,
           fontSize: 13,
           color: AppTheme.textSecondary));
 }
+
+// ─── Date Tile ────────────────────────────────────────────────────────────────
 
 class _DateTile extends StatelessWidget {
   final String label;

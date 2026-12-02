@@ -4,28 +4,28 @@ import '../features/authentication/screens/splash_screen.dart';
 import '../features/authentication/screens/onboarding_screen.dart';
 import '../features/authentication/screens/login_screen.dart';
 import '../features/authentication/screens/register_screen.dart';
-import '../features/dashboard/screens/dashboard_screen.dart';
-import '../features/documents/screens/document_list_screen.dart';
 import '../features/documents/screens/document_categories_screen.dart';
 import '../features/documents/screens/add_document_screen.dart';
 import '../features/documents/screens/edit_document_screen.dart';
 import '../features/documents/screens/document_detail_screen.dart';
-import '../features/reminders/screens/reminder_dashboard_screen.dart';
 import '../features/reminders/screens/add_reminder_screen.dart';
 import '../features/life_manager/screens/life_manager_screen.dart';
 import '../features/life_manager/screens/task_management_screen.dart';
 import '../features/life_manager/screens/important_dates_screen.dart';
 import '../features/life_manager/screens/notes_screen.dart';
 import '../features/ai_assistant/screens/ai_assistant_screen.dart';
-import '../features/profile/screens/profile_screen.dart';
 import '../features/profile/screens/edit_profile_screen.dart';
 import '../features/profile/screens/settings_screen.dart';
 import '../features/profile/screens/about_screen.dart';
 import '../core/widgets/main_navigation.dart';
 import '../models/document_model.dart';
-import '../models/reminder_model.dart';
 
 class AppRoutes {
+  /// Global navigator key used for deep-link routing from notification taps
+  /// (see [NotificationService._onNotificationTap]).
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
+
   static const String splash = '/';
   static const String onboarding = '/onboarding';
   static const String login = '/login';

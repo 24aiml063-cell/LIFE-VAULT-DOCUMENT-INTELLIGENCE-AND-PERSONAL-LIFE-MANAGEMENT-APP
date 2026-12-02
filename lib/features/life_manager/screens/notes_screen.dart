@@ -30,6 +30,7 @@ class NotesScreen extends StatelessWidget {
               itemBuilder: (_, i) => _NoteCard(note: notes[i]),
             ),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'fab_notes',
         onPressed: () => _showAddNoteSheet(context),
         child: const Icon(Icons.add_rounded),
       ),

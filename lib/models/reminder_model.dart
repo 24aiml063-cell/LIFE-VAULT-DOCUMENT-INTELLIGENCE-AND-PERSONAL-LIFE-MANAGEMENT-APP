@@ -1,5 +1,3 @@
-import '../core/utils/date_utils.dart' as du;
-
 class ReminderModel {
   final int? id;
   final int userId;

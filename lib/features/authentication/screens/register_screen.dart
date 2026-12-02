@@ -225,8 +225,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     if (val == null || val.isEmpty) {
                       return 'Password is required';
                     }
-                    if (val.length < 6) {
-                      return 'Password must be at least 6 characters';
+                    if (val.length < 8) {
+                      return 'Password must be at least 8 characters';
                     }
                     return null;
                   },

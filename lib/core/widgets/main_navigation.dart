@@ -4,7 +4,6 @@ import '../../providers/auth_provider.dart';
 import '../../providers/document_provider.dart';
 import '../../providers/reminder_provider.dart';
 import '../../providers/task_provider.dart';
-import '../../app/theme.dart';
 import '../../features/dashboard/screens/dashboard_screen.dart';
 import '../../features/documents/screens/document_list_screen.dart';
 import '../../features/reminders/screens/reminder_dashboard_screen.dart';
@@ -32,12 +31,11 @@ class _MainNavigationState extends State<MainNavigation> {
   @override
   void initState() {
     super.initState();
-    _loadData();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadData());
   }
 
   Future<void> _loadData() async {
-    final authProvider = context.read<AuthProvider>();
-    final userId = authProvider.currentUserId;
+    final userId = context.read<AuthProvider>().currentUserId;
     if (userId == null) return;
 
     await Future.wait([
@@ -70,28 +68,28 @@ class _MainNavigationState extends State<MainNavigation> {
           },
           destinations: const [
             NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: 'Home',
+              icon: Icon(Icons.dashboard_outlined),
+              selectedIcon: Icon(Icons.dashboard),
+              label: 'Dashboard',
             ),
             NavigationDestination(
               icon: Icon(Icons.folder_outlined),
-              selectedIcon: Icon(Icons.folder_rounded),
+              selectedIcon: Icon(Icons.folder),
               label: 'Documents',
             ),
             NavigationDestination(
               icon: Icon(Icons.notifications_outlined),
-              selectedIcon: Icon(Icons.notifications_rounded),
+              selectedIcon: Icon(Icons.notifications),
               label: 'Reminders',
             ),
             NavigationDestination(
               icon: Icon(Icons.auto_awesome_outlined),
-              selectedIcon: Icon(Icons.auto_awesome_rounded),
-              label: 'AI',
+              selectedIcon: Icon(Icons.auto_awesome),
+              label: 'AI Assistant',
             ),
             NavigationDestination(
               icon: Icon(Icons.person_outlined),
-              selectedIcon: Icon(Icons.person_rounded),
+              selectedIcon: Icon(Icons.person),
               label: 'Profile',
             ),
           ],

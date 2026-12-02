@@ -6,12 +6,16 @@ class DateUtils {
   static final DateFormat _displayFormat = DateFormat('dd MMM yyyy');
   static final DateFormat _dbFormat = DateFormat('yyyy-MM-dd');
   static final DateFormat _displayWithTime = DateFormat('dd MMM yyyy, hh:mm a');
+  static final DateFormat _dateOnlyFormat = DateFormat('MMM dd, yyyy');
 
   /// Format a [DateTime] for UI display: "31 Oct 2026"
   static String formatDisplay(DateTime? date) {
     if (date == null) return '—';
     return _displayFormat.format(date);
   }
+
+  /// Format a [DateTime] as date-only for UI display: "Oct 31, 2026"
+  static String formatDateOnly(DateTime date) => _dateOnlyFormat.format(date);
 
   /// Format a [DateTime] for SQLite storage: "2026-10-31"
   static String formatDb(DateTime date) => _dbFormat.format(date);
